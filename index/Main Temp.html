@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Shepreneurs Poster Generator</title>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: 'Georgia', serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .upload-box { background: #222; padding: 20px; border-radius: 10px; border: 1px solid #c5a059; margin-bottom: 20px; text-align: center; }
+        canvas { max-width: 100%; height: auto; border: 2px solid #c5a059; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        button { background: #c5a059; color: black; border: none; padding: 12px 25px; font-weight: bold; cursor: pointer; margin-top: 10px; border-radius: 5px; }
+        button:hover { background: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="upload-box">
+        <h2>Shepreneurs Dinner</h2>
+        <p>Upload your photo to create your personalized invite</p>
+        <input type="file" id="upload" accept="image/*"><br>
+        <button id="downloadBtn">DOWNLOAD MY POSTER</button>
+    </div>
+
+    <canvas id="posterCanvas" width="1000" height="1250"></canvas>
+
+    <script>
+        const canvas = document.getElementById('posterCanvas');
+        const ctx = canvas.getContext('2d');
+        const upload = document.getElementById('upload');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // 1. LINK TO YOUR POSTER IMAGE (Ensure this is a Direct Link ending in .jpg or .png)
+        const posterSrc = 'https://i.postimg.cc/ZK00NDYV/SHEPRENUER-temp.png'; 
+        const posterImg = new Image();
+        posterImg.crossOrigin = "anonymous";
+        posterImg.src = posterSrc;
+
+        // Draw the blank poster initially
+        posterImg.onload = () => { ctx.drawImage(posterImg, 0, 0, 1000, 1250); };
+
+        upload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const userImg = new Image();
+                userImg.onload = () => {
+                    // --- POSITIONING FOR THE WHITE BOX ---
+                    // These numbers place the photo specifically in the "Drag & Drop" area
+                    const boxX = 73;   // Distance from left
+                    const boxY = 575;  // Distance from top
+                    const boxW = 318;  // Width of the white box
+                    const boxH = 395;  // Height of the white box
+
+                    // Draw the poster background again
+                    ctx.drawImage(posterImg, 0, 0, 1000, 1250);
+
+                    // Calculate Smart-Crop for the user image to fit the box
+                    const imgRatio = userImg.width / userImg.height;
+                    const boxRatio = boxW / boxH;
+                    let sX, sY, sW, sH;
+
+                    if (imgRatio > boxRatio) {
+                        sH = userImg.height;
+                        sW = userImg.height * boxRatio;
+                        sX = (userImg.width - sW) / 2;
+                        sY = 0;
+                    } else {
+                        sW = userImg.width;
+                        sH = userImg.width / boxRatio;
+                        sX = 0;
+                        sY = (userImg.height - sH) / 2;
+                    }
+
+                    // Draw the user photo into the specific frame area
+                    ctx.drawImage(userImg, sX, sY, sW, sH, boxX, boxY, boxW, boxH);
+                    
+                    // Re-draw the poster frame on TOP if you have a transparent version
+                    // If your poster isn't transparent, the photo will just sit in the box.
+                };
+                userImg.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            // Use image/png for lossless quality
+            const link = document.createElement('a');
+            link.download = 'Shepreneurs_Invite_HD.png';
+            link.href = canvas.toDataURL('image/png', 1.0); // 1.0 = Max Quality
+            link.click();
+        });
+    </script>
+</body>
+</html>
